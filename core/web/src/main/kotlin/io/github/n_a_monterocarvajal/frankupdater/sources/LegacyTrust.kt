@@ -14,9 +14,9 @@ import okhttp3.OkHttpClient
  * fail with "Trust anchor for certification path not found". Network security config cannot fix API 23, so the
  * public root is added to the system roots for OkHttp only. Nothing is trusted that a current Android would not.
  */
-internal object LegacyTrust {
+object LegacyTrust {
     /** ISRG Root X1, https://letsencrypt.org/certs/isrgrootx1.pem, SHA-256 96BCEC06...BDDF08C6, valid until 2035-06-04. */
-    internal const val ISRG_ROOT_X1 = """
+    const val ISRG_ROOT_X1 = """
 -----BEGIN CERTIFICATE-----
 MIIFazCCA1OgAwIBAgIRAIIQz7DSQONZRGPgu2OCiwAwDQYJKoZIhvcNAQELBQAw
 TzELMAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2Vh

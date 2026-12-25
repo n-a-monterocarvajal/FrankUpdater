@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">APKMirror a Chrome</string>
+    <string name="resolving">Obteniendo el enlace directo…</string>
+    <string name="not_apkmirror">No hay ningún enlace de APKMirror en lo compartido.</string>
+    <string name="no_variant">Ninguna variante es compatible con este dispositivo. Se abre la página.</string>
+    <string name="failed">No se pudo obtener el enlace directo. Se abre la página.</string>
+    <string name="no_browser">No hay ningún navegador disponible.</string>
+</resources>

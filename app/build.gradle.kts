@@ -49,6 +49,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:compatibility"))
     implementation(project(":core:archive"))
+    implementation(project(":core:web"))
     implementation(libs.apksig.android)
     implementation(libs.gplayapi)
     implementation(libs.okhttp)

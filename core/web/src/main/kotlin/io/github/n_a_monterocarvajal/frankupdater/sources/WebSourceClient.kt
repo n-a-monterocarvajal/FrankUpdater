@@ -11,7 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 
-internal class WebSourceClient(client: OkHttpClient = OkHttpClient()) {
+class WebSourceClient(client: OkHttpClient = OkHttpClient()) {
     private val client = client.newBuilder().followRedirects(false).followSslRedirects(false)
         // No total call timeout: large packages on slow links take longer than any fixed limit.
         // readTimeout still aborts a stalled transfer; metadata requests get 30 s per call below.
@@ -55,6 +55,10 @@ internal class WebSourceClient(client: OkHttpClient = OkHttpClient()) {
             }
             start to output.toByteArray()
         }
+
+    /** Final address after the redirect chain, checked on every hop; the body is not read. */
+    fun resolve(url: String, source: Source): String =
+        response(url, source, true).use { it.request.url.toString() }
 
     fun download(url: String, source: Source, destination: File, headers: Map<String, String> = emptyMap(),
         expectedSha256: String? = null, expectedSize: Long? = null,
@@ -162,5 +166,5 @@ private class NotResumable : IOException("La fuente no permite reanudar la desca
  * APKMirror's Cloudflare rule challenges HTML (notably search) unless the User-Agent contains `APKUpdater`; the
  * RSS feed is exempt. Obtainium adopted the same token at af286fa; our own identity stays appended.
  */
-internal fun userAgent(source: Source): String =
+fun userAgent(source: Source): String =
     if (source == Source.ApkMirror) "APKUpdater-v3.5.9 FrankUpdater/0.1" else "FrankUpdater/0.1"

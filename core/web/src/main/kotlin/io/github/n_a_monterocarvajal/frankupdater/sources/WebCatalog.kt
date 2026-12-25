@@ -10,38 +10,38 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 
-internal data class WebRelease(val name: String, val url: String)
+data class WebRelease(val name: String, val url: String)
 
 /** One app from APKMirror's app search: its name, developer and app page. */
-internal data class MirrorApp(val name: String, val developer: String?, val url: String)
+data class MirrorApp(val name: String, val developer: String?, val url: String)
 
 /** An app found by name: APKPure gives its package; APKMirror only its app page, read when the app is picked. */
-internal data class NameMatch(val name: String, val developer: String?, val packageName: String?, val mirrorUrl: String?)
+data class NameMatch(val name: String, val developer: String?, val packageName: String?, val mirrorUrl: String?)
 
 /** Whether [name] shares a word with [query]: search pages pad their results with unrelated popular apps. */
-internal fun matchesQuery(name: String, query: String): Boolean {
+fun matchesQuery(name: String, query: String): Boolean {
     val words = query.lowercase().split(Regex("\\W+")).filter { it.length >= 2 }
     val lower = name.lowercase()
     return words.isEmpty() || words.any { lower.contains(it) }
 }
-internal data class MirrorVariant(
+data class MirrorVariant(
     val name: String, val architecture: String, val minimumAndroid: String,
     val density: String, val url: String, val type: PackageType, val versionCode: Long?,
     val channel: ReleaseChannel = ReleaseChannel.Unknown,
 )
 
 /** Requirements published on an APKMirror variant page; `sha256` exists for single APKs, not for bundles. */
-internal data class MirrorVariantDetails(
+data class MirrorVariantDetails(
     val versionCode: Long?, val minSdk: Int?, val targetSdk: Int?, val abis: List<String>?,
     val sizeBytes: Long?, val sha256: String?, val packageName: String? = null, val signerSha256: String? = null,
 )
 
-internal fun releaseChannel(label: String): ReleaseChannel =
+fun releaseChannel(label: String): ReleaseChannel =
     if (Regex("(?i)\\b((alpha|beta|preview|nightly|rc)[0-9]*|early[ -]access)\\b").containsMatchIn(label))
         ReleaseChannel.Preview else ReleaseChannel.Unknown
 
 /** Ports APKMD table selectors; intentionally does not port getFilteredVariant. */
-internal object MirrorParser {
+object MirrorParser {
     fun releases(html: String, url: String): List<WebRelease> {
         val document = document(html, url)
         val table = requireNotNull(document.selectFirst(".listWidget:has(a[name=all_versions])"))
@@ -156,7 +156,7 @@ internal object MirrorParser {
     }
 }
 
-internal fun MirrorVariant.catalogEntry(packageName: String, details: MirrorVariantDetails? = null): CatalogEntry? {
+fun MirrorVariant.catalogEntry(packageName: String, details: MirrorVariantDetails? = null): CatalogEntry? {
     val code = versionCode ?: details?.versionCode ?: return null
     val rowAbis = architecture.split('+', ',').map(String::trim).filter(String::isNotBlank)
     val minSdk = details?.minSdk ?: Regex("API\\s+(\\d+)", RegexOption.IGNORE_CASE).find(minimumAndroid)?.groupValues?.get(1)?.toIntOrNull()
@@ -173,7 +173,7 @@ internal fun MirrorVariant.catalogEntry(packageName: String, details: MirrorVari
 }
 
 /** Only recognized Android release labels; unknown labels remain unknown, never a float comparison. */
-private fun androidSdkFromLabel(label: String): Int? {
+fun androidSdkFromLabel(label: String): Int? {
     val version = Regex("Android\\s+(\\d+(?:\\.\\d+)?L?)\\+?", RegexOption.IGNORE_CASE)
         .find(label)?.groupValues?.get(1)?.uppercase() ?: return null
     return when (version) {
@@ -191,12 +191,13 @@ private fun androidSdkFromLabel(label: String): Int? {
         "14", "14.0" -> 34
         "15", "15.0" -> 35
         "16", "16.0" -> 36
+        "17", "17.0" -> 37
         else -> null
     }
 }
 
 /** Obtainium's version_list and asset contract, retaining every numeric version and ABI variant. */
-internal object PureParser {
+object PureParser {
     /**
      * Apps from `v3/search_query_new`: the first non-ad app of each result section, as APKUpdater's
      * ApkPureRepository.search does (69b6fcd, GPL-3.0). Callers still filter by name ([matchesQuery]), since a
@@ -267,7 +268,7 @@ internal object PureParser {
  * unknown until the APK is downloaded and verified. Versions above `suggestedVersionCode` are treated as previews,
  * as the F-Droid client does.
  */
-internal object FdroidParser {
+object FdroidParser {
     fun repo(source: Source): String = when (source) {
         Source.FDroid -> "https://f-droid.org"
         Source.IzzyOnDroid -> "https://apt.izzysoft.de/fdroid"
@@ -298,12 +299,12 @@ internal object FdroidParser {
     }
 }
 
-internal fun requirePackageName(value: String) {
+fun requirePackageName(value: String) {
     require(value.length <= 255 && Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+").matches(value))
 }
 
 /** Exact domain boundaries, HTTPS and no embedded credentials; rechecked on every redirect. */
-internal fun sourceUrl(value: String, source: Source, download: Boolean = false): HttpUrl = value.toHttpUrl().also { url ->
+fun sourceUrl(value: String, source: Source, download: Boolean = false): HttpUrl = value.toHttpUrl().also { url ->
     val roots = when (source) {
         Source.ApkMirror -> listOf("apkmirror.com")
         Source.ApkPure -> if (download) listOf("apkpure.com", "apkpure.net", "pureapk.com", "winudf.com")
