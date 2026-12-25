@@ -66,17 +66,17 @@ En Linux/macOS:
 - `core:compatibility`: contratos y reglas deterministas de compatibilidad.
 - `core:archive`: extracción y verificación de integridad de archivos locales.
 - `core:web`: catálogos y cliente HTTP de APKMirror, APKPure, F-Droid e IzzyOnDroid.
-- `resolver`: APK independiente y sin interfaz que convierte un enlace de APKMirror en descarga directa de Chrome.
+- `resolver`: APK independiente que convierte un enlace de APKMirror en descarga directa de Chrome.
 
 ### `resolver`
 
 Actúa solo con enlaces `https://www.apkmirror.com/apk/…` y con los de descarga de Morphe
-(`https://api.morphe.software/v2/web-search…`), abiertos desde otra app o compartidos como texto. Una página de
-variante se respeta tal cual; en una de release o de app elige la variante compatible con el dispositivo, con
-preferencia por APK sobre bundle. Si algo falla, abre la página original en el navegador.
+(`https://api.morphe.software/v2/web-search…`), abiertos desde otra app o compartidos como texto. Siempre
+descarga la versión del enlace: una página de variante se respeta tal cual y en una de release elige, entre las
+variantes compatibles de esa versión, la que mejor encaja. La página general de una app se abre en el navegador. Si algo falla, abre la página original en el navegador.
 
-Desde Android 12 hay que activar los enlaces a mano: Ajustes → Apps → APKMirror a Chrome → Abrir de forma
-predeterminada → Añadir enlace. Se compila con `./gradlew :resolver:assembleDebug`.
+Desde Android 12 hay que asociar los enlaces a la app una vez. Su única pantalla muestra el estado de cada dominio y
+«Corregir asociación» abre el ajuste de Android correspondiente. Se compila con `./gradlew :resolver:assembleDebug`.
 
 La implementación Android de inventario y perfil vive en `app` y depende de los modelos puros. La estrategia de visibilidad y los datos tratados están documentados en [`docs/adr/0002-package-visibility-and-local-inventory.md`](docs/adr/0002-package-visibility-and-local-inventory.md).
 

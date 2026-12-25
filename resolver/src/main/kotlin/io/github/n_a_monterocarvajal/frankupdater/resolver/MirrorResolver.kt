@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 package io.github.n_a_monterocarvajal.frankupdater.resolver
 
-import io.github.n_a_monterocarvajal.frankupdater.compatibility.ReleaseChannel
+import io.github.n_a_monterocarvajal.frankupdater.compatibility.VersionCatalog
+import io.github.n_a_monterocarvajal.frankupdater.model.GenericDeviceProfile
 import io.github.n_a_monterocarvajal.frankupdater.model.PackageType
 import io.github.n_a_monterocarvajal.frankupdater.model.Source
 import io.github.n_a_monterocarvajal.frankupdater.sources.MirrorParser
 import io.github.n_a_monterocarvajal.frankupdater.sources.MirrorVariant
 import io.github.n_a_monterocarvajal.frankupdater.sources.WebSourceClient
 import io.github.n_a_monterocarvajal.frankupdater.sources.androidSdkFromLabel
-import io.github.n_a_monterocarvajal.frankupdater.sources.releaseChannel
+import io.github.n_a_monterocarvajal.frankupdater.sources.catalogEntry
 import io.github.n_a_monterocarvajal.frankupdater.sources.sourceUrl
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -32,11 +33,11 @@ internal fun supportedLink(text: String): String? = Regex("https://[^\\s<>\"]+")
 private fun isMorphe(url: HttpUrl) = url.isHttps && url.host == MORPHE_HOST && url.encodedPath.startsWith("/v2/web-search")
 private fun isMirror(url: HttpUrl) = runCatching { sourceUrl(url.toString(), Source.ApkMirror) }.isSuccess
 
-/** App, release, variant or download page -> direct file address. */
+/** Release, variant or download page -> direct file address, always of the version the link names. */
 internal class MirrorResolver(private val http: OkHttpClient, private val device: Device) {
     private val client = WebSourceClient(http)
 
-    /** The address for the browser: the file, or Morphe's web search when it knows no APKMirror page. */
+    /** The address for the browser: the file, or the page itself when the link names no version. */
     fun resolve(link: String): String {
         val url = link.toHttpUrl()
         if (!isMorphe(url)) return fromMirror(link)
@@ -67,7 +68,8 @@ internal class MirrorResolver(private val http: OkHttpClient, private val device
         val path = url.pathSegments.filter(String::isNotEmpty)
         require(path.firstOrNull() == "apk")
         return when (path.size) {
-            3 -> fromRelease(latestRelease(url.toString()))
+            // An app page names no version, and patches depend on it: the user picks one in the browser.
+            3 -> url.toString()
             4 -> fromRelease(url.toString())
             5 -> fromVariant(url.toString())
             6 -> fromDownloadPage(url.toString())
@@ -76,11 +78,6 @@ internal class MirrorResolver(private val http: OkHttpClient, private val device
     }
 
     private fun page(url: String) = client.text(url, Source.ApkMirror)
-
-    private fun latestRelease(url: String): String {
-        val releases = MirrorParser.releases(page(url), url)
-        return (releases.firstOrNull { releaseChannel(it.name) != ReleaseChannel.Preview } ?: releases.first()).url
-    }
 
     private fun fromRelease(url: String): String = fromVariant(
         (bestVariant(MirrorParser.variants(page(url), url), device) ?: throw NoCompatibleVariant()).url)
@@ -94,22 +91,28 @@ internal class MirrorResolver(private val http: OkHttpClient, private val device
 }
 
 /**
- * Plain APKs win over bundles because Android can install them without another app; then the device's preferred
- * ABI, a matching density, the highest minimum Android and the highest version code.
+ * FrankUpdater's catalog decides which variants are compatible. Among those: the device's preferred ABI, a matching
+ * density, the highest minimum Android, a plain APK over a bundle and the highest version code.
  */
 internal fun bestVariant(variants: List<MirrorVariant>, device: Device): MirrorVariant? =
-    variants.filter { abiRank(it, device) != null && (androidSdkFromLabel(it.minimumAndroid) ?: 0) <= device.sdk }
-        .minWithOrNull(compareBy<MirrorVariant> { it.type != PackageType.MonolithicApk }
-            .thenBy { abiRank(it, device) }
+    variants.filter { isCompatible(it, device) }
+        .minWithOrNull(compareBy<MirrorVariant> { abiRank(it, device) }
             .thenBy { !matchesDensity(it.density, device.densityDpi) }
             .thenByDescending { androidSdkFromLabel(it.minimumAndroid) ?: 0 }
+            .thenBy { it.type != PackageType.MonolithicApk }
             .thenByDescending { it.versionCode ?: 0 })
 
-/** Position in the device's ABI list, after all of them for universal packages, null if incompatible. */
-private fun abiRank(variant: MirrorVariant, device: Device): Int? {
-    val abis = variant.architecture.split('+', ',').map { it.trim().lowercase() }
-    if ("universal" in abis || "noarch" in abis) return device.abis.size
-    return device.abis.indexOfFirst { it in abis }.takeIf { it >= 0 }
+private fun isCompatible(variant: MirrorVariant, device: Device): Boolean {
+    // The catalog needs a package and a version code; neither affects compatibility.
+    val entry = variant.copy(versionCode = variant.versionCode ?: 1).catalogEntry("unknown.app") ?: return false
+    val profile = GenericDeviceProfile(device.sdk, null, device.abis, device.densityDpi, emptyList(), emptySet())
+    return VersionCatalog().select("unknown.app", listOf(entry), profile).assessments.single().incompatibilities.isEmpty()
+}
+
+/** Position in the device's ABI list; universal packages come after all of them. */
+private fun abiRank(variant: MirrorVariant, device: Device): Int {
+    val abis = variant.architecture.split('+', ',').map(String::trim)
+    return device.abis.indexOfFirst { it in abis }.takeIf { it >= 0 } ?: device.abis.size
 }
 
 private fun matchesDensity(label: String, dpi: Int): Boolean {

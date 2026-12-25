@@ -28,16 +28,21 @@ class MirrorResolverTest {
         assertNull(supportedLink("sin enlace"))
     }
 
-    @Test fun `variant choice follows type, ABI, density and Android`() {
-        assertEquals("apk", best(variant("bundle", type = PackageType.Apkm), variant("apk", "universal")))
+    @Test fun `variant choice follows ABI, density and Android, then type`() {
+        assertEquals("bundle", best(variant("bundle", type = PackageType.Apkm), variant("apk", "universal")))
+        assertEquals("apk", best(variant("bundle", type = PackageType.Apkm), variant("apk")))
         assertEquals("arm64", best(variant("universal", "universal"), variant("arm", "armeabi-v7a"), variant("arm64")))
         assertEquals("range", best(variant("other", dpi = "240dpi"), variant("range", dpi = "120-640dpi")))
         assertEquals("newer", best(variant("older"), variant("newer", android = "Android 12+"), variant("future", android = "Android 16+")))
         assertNull(best(variant("x86", "x86_64"), variant("future", android = "Android 16+")))
     }
 
+    @Test fun `an app page names no version and is left to the browser`() {
+        assertEquals(app, resolver(cdn).resolve(app))
+    }
+
     @Test fun `every kind of page ends in the signed address`() {
-        for (link in listOf(app, "${app}app-2-release/", "${app}app-2-release/#downloads", "${app}app-2-release/v-download/",
+        for (link in listOf("${app}app-2-release/", "${app}app-2-release/#downloads", "${app}app-2-release/v-download/",
             "${app}app-2-release/v-download/download/?key=k", "$site/wp-content/download.php?id=1&key=k")) {
             assertEquals(link, cdn, resolver(cdn).resolve(link))
         }
@@ -73,9 +78,6 @@ class MirrorResolverTest {
             path.endsWith("/app-2-release/") -> """<div class="variants-table"><div>
                 <div class="table-cell"><a href="/apk/dev/app/app-2-release/v-download/">2.0</a><span>APK</span></div>
                 <div class="table-cell">universal</div><div class="table-cell">Android 8.0+</div><div class="table-cell">nodpi</div></div></div>"""
-            path == "/apk/dev/app/" -> """<div class="listWidget"><a name="all_versions"></a>
-                <div class="table-cell"><a href="/apk/dev/app/app-3-beta-release/">App 3 beta</a></div>
-                <div class="table-cell"><a href="/apk/dev/app/app-2-release/">App 2</a></div></div>"""
             else -> ""
         }
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (target != null) 302 else 200).message("fixture")
@@ -85,7 +87,8 @@ class MirrorResolverTest {
     /** Explicit opt-in only; ordinary builds never contact APKMirror. */
     @Test fun `live release page ends in the signed address`() {
         assumeTrue(System.getenv("FRANK_LIVE_WEB") == "1")
-        for (link in listOf("$site/apk/fossify/fossify-calculator/", "$site/apk/mozilla/firefox/",
+        for (link in listOf(
+            "$site/apk/fossify/fossify-calculator-beta/fossify-calculator-beta-1-4-0-release/",
             "https://$morphe/v2/web-search/com.google.android.youtube:any:arm64-v8a")) {
             val url = MirrorResolver(OkHttpClient(), device).resolve(link)
             println("Live: ${url.substringBefore('?')}")

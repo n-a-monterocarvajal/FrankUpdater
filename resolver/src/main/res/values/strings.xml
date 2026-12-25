@@ -6,4 +6,15 @@
     <string name="no_variant">Ninguna variante es compatible con este dispositivo. Se abre la página.</string>
     <string name="failed">No se pudo obtener el enlace directo. Se abre la página.</string>
     <string name="no_browser">No hay ningún navegador disponible.</string>
+
+    <string name="about">Los enlaces de APKMirror y de Morphe se convierten en descargas directas de Chrome.</string>
+    <string name="links_ready">Enlaces asociados</string>
+    <string name="links_pending">Faltan enlaces por asociar</string>
+    <string name="links_unknown">Asociación manual</string>
+    <string name="help_ready">Todo listo: al pulsar uno de estos enlaces en otra app, empezará la descarga.</string>
+    <string name="help_settings">Se abrirán los ajustes de Android. Activa «Abrir enlaces admitidos», pulsa «Añadir enlace» y marca todos.</string>
+    <string name="help_legacy">Al abrir el primer enlace, Android preguntará con qué app. Elige esta y «Siempre».</string>
+    <string name="fix_links">Corregir asociación</string>
+    <string name="open_settings">Abrir ajustes de Android</string>
+    <string name="no_settings">No se pudieron abrir los ajustes.</string>
 </resources>
